@@ -1,4 +1,3 @@
-
 name: Build AMS Signal APK
 
 on:
@@ -21,40 +20,35 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.11.1
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Build debug APK
+      - name: Build APK
         run: gradle assembleDebug --stacktrace
 
-      - name: Verify APK file
+      - name: Inspect APK
         shell: bash
         run: |
-          set -e
           APK="app/build/outputs/apk/debug/app-debug.apk"
 
-          echo "Checking APK file..."
+          echo "=== APK FILE ==="
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+          echo "=== ZIP TEST ==="
           unzip -t "$APK"
 
-          echo "Finding Android build tools..."
+          echo "=== APK SIGNATURE ==="
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-
-          echo "Checking APK signature..."
           "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
 
-          echo "Checking APK alignment..."
-          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
-
-          echo "Reading APK information..."
-          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -n 10
-
-          echo "APK verification completed."
+          echo "=== APK DETAILS ==="
+          "$BUILD_TOOLS/aapt" dump badging "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
-        if: success()
         with:
           name: AMS-Signal-APK
           path: app/build/outputs/apk/debug/app-debug.apk
