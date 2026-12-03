@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.amssignal.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.amssignal.app"
