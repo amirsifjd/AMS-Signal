@@ -26,8 +26,31 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK with detailed error
+      - name: Build debug APK
         run: gradle assembleDebug --stacktrace
+
+      - name: Verify APK file
+        shell: bash
+        run: |
+          set -e
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          echo "Checking APK file..."
+          unzip -t "$APK"
+
+          echo "Finding Android build tools..."
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+
+          echo "Checking APK signature..."
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+
+          echo "Checking APK alignment..."
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+
+          echo "Reading APK information..."
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | head -n 10
+
+          echo "APK verification completed."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
